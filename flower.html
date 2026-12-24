@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Цветок</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    .back {
+      position: fixed;
+      left: 14px;
+      bottom: 18px;
+      z-index: 10;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      text-decoration: none;
+      font: 600 14px/1 system-ui, -apple-system, sans-serif;
+      backdrop-filter: blur(8px);
+    }
+  </style>
+</head>
+<body>
+  <a class="back" href="./">← Сердце</a>
+  <canvas id="c"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    const ease = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+    const smooth = (life, a, d = 0.2) => {
+      const x = clamp((life - a) / d, 0, 1);
+      return x * x * (3 - 2 * x);
+    };
+    const coolColor = t => {
+      const u = clamp(t, 0, 1);
+      return `rgb(${Math.round(u * 255)}, ${Math.round((1 - u) * 255)}, 255)`;
+    };
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function stemPoints(life, t) {
+      const h = ease(life / 0.4) * 470;
+      const pts = [];
+      for (let i = 0; i < 900; i++) {
+        const y = (i / 899) * h;
+        const x = 14 * Math.sin(y / 80 + t) + smooth(life, 0.8) * Math.pow(y / 470, 2) * 170;
+        pts.push([x, y]);
+      }
+      return pts;
+    }
+
+    function petalPoints(n, o, top, life) {
+      const pts = [];
+      const fall = 3000 * Math.pow(Math.max(life - 0.9, 0), 2);
+      for (let rIdx = 0; rIdx < n; rIdx++) {
+        const phi = (2 * Math.PI * rIdx) / n;
+        for (const v of [-1, 0, 1]) {
+          for (let k = 0; k < 40; k++) {
+            const s = k / 39;
+            const a = 0.1 + o * 1.1 + smooth(life, 0.75, 0.25) * 0.9;
+            const r = 80 * s;
+            const w = 24 * Math.sin(Math.PI * s) * v;
+            const x = top[0] + r * Math.sin(a) * Math.cos(phi) - w * Math.sin(phi);
+            const y = top[1] + r * Math.cos(a) - fall;
+            pts.push([x, y]);
+          }
+        }
+      }
+      return pts;
+    }
+
+    let f = 0;
+    function draw() {
+      f = (f + 1) % 700;
+      const life = f / 700;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const scale = Math.min(w / 620, h / 660);
+
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(w / 2, h - 40 * scale);
+      ctx.scale(scale, -scale);
+
+      const stem = stemPoints(life, f * 0.03);
+      const all = [...stem];
+      if (life > 0.4 && stem.length) {
+        const top = stem[stem.length - 1];
+        for (let ring = 0; ring < 4; ring++) {
+          const o = smooth(life, 0.42 + ring * 0.04);
+          all.push(...petalPoints(ring * 6 + 5, o, top, life));
+        }
+      }
+
+      for (const [x, y] of all) {
+        ctx.fillStyle = coolColor(y / 500);
+        ctx.fillRect(x, y, 2.2, 2.2);
+      }
+      ctx.restore();
+      requestAnimationFrame(draw);
+    }
+    draw();
+  </script>
+</body>
+</html>
